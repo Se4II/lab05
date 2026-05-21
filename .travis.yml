@@ -10,23 +10,25 @@ matrix:
 
 addons:
   apt:
-    packages: [cmake, cmake-data]
+    packages: [cmake, cmake-data, gcovr]
 
 install:
   - git submodule update --init --recursive
 
 script:
   - if [ "$COVERAGE" = "1" ]; then
-      cmake -H. -B_build -DBUILD_TESTS=ON -DCODE_COVERAGE=ON;
+      cmake -H. -B_build -DBUILD_TESTS=ON -DCODE_COVERAGE=ON -DCMAKE_BUILD_TYPE=Debug;
     else
       cmake -H. -B_build -DBUILD_TESTS=ON;
     fi
   - cmake --build _build
-  - cmake --build _build --target test -- ARGS=--verbose
+  - cd _build && ctest --output-on-failure && cd ..
 
 after_success:
   - if [ "$COVERAGE" = "1" ]; then
-      bash <(curl -s https://codecov.io/bash) || true;
+      cd _build/banking;
+      gcovr -r ../.. --xml-pretty --xml=coverage.xml;
+      bash <(curl -s https://codecov.io/bash) -f coverage.xml || echo "Codecov did not collect coverage reports";
     fi
 
 notifications:
