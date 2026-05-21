@@ -1,0 +1,33 @@
+language: cpp
+
+matrix:
+  include:
+    - os: linux
+      compiler: gcc
+      env: COVERAGE=1
+    - os: linux
+      compiler: clang
+
+addons:
+  apt:
+    packages: [cmake, cmake-data]
+
+install:
+  - git submodule update --init --recursive
+
+script:
+  - if [ "$COVERAGE" = "1" ]; then
+      cmake -H. -B_build -DBUILD_TESTS=ON -DCODE_COVERAGE=ON;
+    else
+      cmake -H. -B_build -DBUILD_TESTS=ON;
+    fi
+  - cmake --build _build
+  - cmake --build _build --target test -- ARGS=--verbose
+
+after_success:
+  - if [ "$COVERAGE" = "1" ]; then
+      bash <(curl -s https://codecov.io/bash) || true;
+    fi
+
+notifications:
+  email: false
